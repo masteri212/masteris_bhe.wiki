@@ -6,9 +6,11 @@ The in-game **Reactor Manual** (Patchouli) covers how to build and play. This wi
 
 ## Pages
 
+- **[Reactor Structure](Reactor-Structure)**: where every block goes (ring, stabilizers, axial stabilizers, Venting Lance, Bending Laser), block counts, and how finished pieces assemble into 3D machines.
 - **[Reactor Calculations](Reactor-Calculations)**: power output, spin, resonance, wobble, stability, ring stress, mass, faults, collapse and zone sizes, all with the config keys that change them.
 - **[ComputerCraft](ComputerCraft)**: the `bhe_reactor` peripheral for CC: Tweaked, every method, and an example auto-controller.
 - **[Mod Interactions](Mod-Interactions)**: Forge Energy (RF), redstone comparators, CC: Tweaked, Sable, JEI and Patchouli.
+- **[Configuration](Configuration)**: every server config option, with its default and range.
 
 ## Numbers on these pages
 
