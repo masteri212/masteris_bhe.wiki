@@ -96,16 +96,21 @@ There are two sources, and they add up.
 ### 1. Rotation (needs both axial stabilizers)
 
 ```
-rotational RF/t = 0.0125 × rpm² × efficiency      (rfPerRpmSquared)
+mass power      = (M / M₀) ^ 1                                    (massPowerExponent)
+rotational RF/t = 0.0125 × rpm² × efficiency × mass power         (rfPerRpmSquared)
 ```
 
 **Every RF of it is paid for with spin:**
 
 ```
-rpm lost this tick = rotational RF / 2,000,000    (rfPerRpmSpent)
+rpm lost this tick = rotational RF / (2,000,000 × mass power)     (rfPerRpmSpent)
 ```
 
+A heavier disc makes more power at the same spin **and** holds more energy per rpm, so the extra power costs no extra spin: the spin drains exactly as fast at any mass.
+
 Spin is only spent on RF the core has room for, so with a full buffer the disc keeps its speed. Without **both** axial stabilizers, spin makes no power at all and isn't spent (so it just keeps climbing).
+
+At the ignition minimum (40,000 mass, mass power 1):
 
 | rpm | RF/t at 100% efficiency | Spin it costs |
 |---|---|---|
@@ -114,7 +119,18 @@ Spin is only spent on RF the core has room for, so with a full buffer the disc k
 | 4,000 (safe) | 200,000 | 0.1 rpm/t (2 rpm/s) |
 | 6,000 | 450,000 | 0.225 rpm/t |
 
-**Worked example: why you can't just leave it at 1°.** At 1° the disc gains 0.5 rpm/t. At 100% efficiency the conversion only takes 0.5 rpm/t back at
+With more mass, multiply the RF (not the spin cost):
+
+| Total mass | Mass power | RF/t at 4,000 rpm, 100% efficiency |
+|---|---|---|
+| 40,000 | 1 | 200,000 |
+| 80,000 | 2 | 400,000 |
+| 160,000 | 4 | 800,000 |
+| 400,000 | 10 | 2,000,000 |
+
+With `massPowerExponent` at 0, mass makes no difference; at 2, four times the mass gives sixteen times the power.
+
+**Worked example: why you can't just leave it at 1°.** At 1° the disc gains 0.5 rpm/t. At 100% efficiency the conversion only takes 0.5 rpm/t back at (at any mass)
 
 ```
 0.5 = 0.0125 × rpm² / 2,000,000  →  rpm ≈ 8,944
@@ -178,22 +194,33 @@ Without the axial stabilizers there's nothing to lean against, and any wobble di
 
 ### 2. Laser bending
 
-The Bending Laser fires RF into the black hole and gets more back, burning mass as it does:
+The Bending Laser is part of the containment ring: it replaces the outermost middle block of the north-east beam port tunnel (12 east, 12 north of the core, at core height). Only a laser in that spot is used. It fires RF past the black hole; the beam swings round it and comes back stronger, burning mass as it does:
 
 ```
 laser in   = 200,000 × power% / 100 RF/t                     (laserMaxRate)
 gain       = 1.15 + (1.30 − 1.15) × power% / 100              (laserGainMin, laserGainMax)
 laser out  = laser in × gain
-mass burnt = laser in / 100,000 per tick                       (laserRfPerMass)
+mass burnt = laser in / 400,000 per tick                       (laserRfPerMass)
 ```
 
 | Laser power | In (RF/t) | Out (RF/t) | Net gain (RF/t) | Mass burnt |
 |---|---|---|---|---|
-| 25% | 50,000 | 59,375 | 9,375 | 0.5/t (600/min) |
-| 50% | 100,000 | 122,500 | 22,500 | 1/t (1,200/min) |
-| 100% | 200,000 | 260,000 | 60,000 | 2/t (2,400/min) |
+| 25% | 50,000 | 59,375 | 9,375 | 0.125/t (150/min) |
+| 50% | 100,000 | 122,500 | 22,500 | 0.25/t (300/min) |
+| 100% | 200,000 | 260,000 | 60,000 | 0.5/t (600/min) |
 
 Mass is drained evenly from the four stabilizers.
+
+### Stabilizer power
+
+The stabilizers run on the reactor's own power. While it runs, **each stabilizer draws 2,000 RF/t** (`stabilizerPower`) from the core's buffer: the four around the ring, plus the two axial stabilizers once they're built.
+
+| Built | Draw |
+|---|---|
+| Ring stabilizers only | 8,000 RF/t |
+| With both axial stabilizers | 12,000 RF/t |
+
+It's paid each tick out of that tick's output, before the Reactor Ports take anything. Whatever the buffer can't cover leaves stabilizers **unpowered**, and each one costs 8 stability (see below). Right after ignition the buffer is empty and the disc is still slow, so expect a dip until the spin makes more than the draw: about 1,000 rpm at the ignition minimum of mass.
 
 ### The buffer
 
@@ -230,6 +257,7 @@ target = 100
        − (|rpm| − safe) / 100 × shake            only above safe spin
        − 20                                       only below warningMass (10,000)
        − (|wobble| − 25) × 0.3                    only past ±25 wobble
+       − 8 × unpowered stabilizers                (see Stabilizer power)
 ```
 
 **Example:** 40,000 mass (shake 1), 5° offset, laser at 50%, no stress, under safe spin, no wobble:

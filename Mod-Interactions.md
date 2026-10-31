@@ -22,7 +22,8 @@ The reactor works with any mod that uses NeoForge's energy capability (Forge Ene
 - While the reactor generates (stable, warning, shutting down or pre-meltdown), each port **pushes** up to **2,000,000 RF/t into each neighbouring machine or cable** (`portPushPerSide`), on all six sides.
 - Ports also allow **pulling**: a cable or machine that extracts can take power from the core's buffer at any time.
 - Ports don't push into other Reactor Ports.
-- A port only works once the reactor has been checked and formed. That's also when the port links to its core.
+- A port works once the reactor is formed. Ports link to their core every couple of seconds, so ones you add to a running reactor start working on their own.
+- The stabilizers' own draw (2,000 RF/t each, see [Stabilizer power](Reactor-Calculations#stabilizer-power)) is taken before the ports get anything.
 
 The core's buffer holds 1,000,000,000 RF.
 
@@ -30,7 +31,7 @@ The core's buffer holds 1,000,000,000 RF.
 
 Ignition costs **50,000,000 RF** (`ignitionEnergy`). Feed it in through any Reactor Port: every port accepts power into the core's buffer.
 
-The **Bending Laser** has its own power input. At 100% it fires 200,000 RF/t into the black hole (see [Reactor Calculations: laser bending](Reactor-Calculations#2-laser-bending)).
+The **Bending Laser** has its own power input. It sits in the ring's north-east beam port tunnel (12 east, 12 north of the core), so connect its cable from outside the ring, on its east or north face. At 100% it fires 200,000 RF/t into the black hole (see [Reactor Calculations: laser bending](Reactor-Calculations#2-laser-bending)).
 
 **Hawking Cells**, from the Event Horizon, make 256 RF/t each (`hawkingCellRf`).
 
