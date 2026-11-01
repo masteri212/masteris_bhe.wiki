@@ -1,6 +1,6 @@
 # Configuration
 
-Everything is in the **server config**, `config/masteris_bhe-server.toml`. A world can have its own copy in `<world>/serverconfig/`, which wins over the global one. The server sends it to players when they join, so clients always match the server.
+The game settings are in the **server config**, `config/masteris_bhe-server.toml`. A world can have its own copy in `<world>/serverconfig/`, which wins over the global one. The server sends it to players when they join, so clients always match the server.
 
 Changes to an existing file aren't overwritten by mod updates. If a default changes in a new version, your file keeps the old value until you change it (or delete the line to get the new default).
 
@@ -15,6 +15,8 @@ Each table below is one `[section]` of the file. How the numbers combine is on [
 | `ignitionDimensions` | (empty) | list of dimension ids | Dimensions a reactor may be ignited in, by id (e.g. "minecraft:overworld"). Empty: any dimension. |
 | `consoleLinkRadius` | 32 | 4 – 128 | How far from a Reactor Core a Control Console can be and still link to it, in blocks. |
 | `stabilizerPower` | 2,000 | 0 – 1,000,000 | RF/t each stabilizer (the four around the ring and both axial ones) draws from the core's buffer while the reactor runs. Every stabilizer the buffer can't power costs stability. 0 turns it off. |
+| `unpoweredStabilityLoss` | 100 | 0 – 100 | Stability (%) the reactor heads down by when none of its stabilizers has power; each unpowered one costs its share (one of six costs a sixth). 100: with no power at all, stability drains to 0. |
+| `stabilizerGraceSeconds` | 30 | 0 – 600 | After ignition, the stabilizers run this many seconds on the ignition charge before they need the core's power, so the disc has time to spin up. 0: they need it right away. |
 | `portPushPerSide` | 2,000,000 | 0 – max | Most RF/t a Reactor Port pushes into each neighbouring machine or cable. |
 
 ## Mass (`[mass]`)
@@ -47,6 +49,9 @@ Each table below is one `[section]` of the file. How the numbers combine is on [
 | `safeRpm` | 4,000 | 1 – 1,000,000 | Above this spin, the containment ring takes stress. |
 | `rfPerRpmSquared` | 0.0125 | 0 – 1000 | Rotational output = this x rpm^2 (RF/t). 0.0125 gives 200k RF/t at 4000 rpm with the ignition minimum of mass (see massPowerExponent). |
 | `massPowerExponent` | 1 | 0 – 3 | How much more RF the spin makes with more mass: output (and how much energy the spin holds) is multiplied by (mass / ignition minimum) ^ this. 1: four times the mass, four times the power. 0: mass doesn't matter. |
+| `massSteadiness` | 1.5 | 0 – 5 | How much more mass steadies the spin. Spin shake (what the offset and overspin cost in stability, how fast ring stress builds and how hard the disc wobbles) is (ignition minimum of mass / mass) ^ this. 1: twice the mass, half the shake. 1.5: twice the mass, about a third. 0: mass doesn't matter. |
+| `minSpinShake` | 0.1 | 0 – 1 | The least spin shake any amount of mass brings it down to (1 is the ignition minimum's). |
+| `maxSpinShake` | 2 | 1 – 10 | The most spin shake too little mass can cause. |
 | `resonanceRpm` | 2,500 | 100 – 1,000,000 | Center of the resonance band (where spin turns into RF at full efficiency) at the ignition minimum of mass. It rises with the square root of the mass, stays under 95% of the safe spin, and drifts on its own. |
 | `resonanceWidth` | 300 | 10 – 100,000 | Half the width of the resonance band, in rpm. Wider is easier. |
 | `resonanceMinEfficiency` | 0.2 | 0 – 1 | Spin-to-RF efficiency far outside the band. |
@@ -172,3 +177,13 @@ Each table below is one `[section]` of the file. How the numbers combine is on [
 | `hawkingWispLifeMinSeconds` | 120 | 5 – 36,000 | A Hawking Wisp evaporates after between this many seconds... |
 | `hawkingWispLifeMaxSeconds` | 300 | 5 – 36,000 | ...and this many. |
 | `singularityDamageMultiplier` | 1 | 0 – 100 | Multiplier on all the Singularity's attacks. |
+## Client sounds (`config/masteris_bhe-client.toml`, `[sounds]`)
+
+Each player's own settings, also in the mod's config screen (Mods → Masteri's Black Hole Energy → Config). All are 0 (muted) to 1 (full volume).
+
+| Key | Default | What it does |
+|---|---|---|
+| `humVolume` | 1 | The running reactor's hum. |
+| `alarmVolume` | 1 | The pre-meltdown and meltdown alarms. |
+| `consoleVolume` | 1 | Beeps, button clicks, servos and breaker panels. |
+| `effectsVolume` | 1 | Everything else: ignition, the ring's hiss, arcs, faults, venting, breaches and collapses. |

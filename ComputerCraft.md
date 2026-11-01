@@ -52,9 +52,10 @@ If the peripheral isn't linked to a core (a port of an unformed reactor, an unli
 | `getWobble()` | `number`, −100–100. Negative leans toward the north-west. At ±100 the disc stalls. |
 | `getAxialTrim()` | `number`, −10–10 |
 | `isAxialFormed()` | `boolean`: both axial stabilizers are built (spin can make power) |
+| `getUnpoweredStabilizers()` | `number`: stabilizers the core's power couldn't run last tick (0 while not running); each drags stability toward 0 |
 | `isLanceFormed()` | `boolean`: a Venting Lance stands over the core |
 | `isVentArmed()` | `boolean`: the vent is armed, so a second `vent()` within 5 seconds fires it |
-| `getStatus()` | `table` with all of the above (keys: `state`, `formed`, `stability`, `stress`, `rpm`, `offset`, `targetOffset`, `laserPower`, `energy`, `energyCapacity`, `output`, `mass`, `stabilizerMasses`, `timer`, `fault`, `faultSides`, `faultFixed`, `breakers`, `resonance`, `wobble`, `axialTrim`, `axialFormed`, `lanceFormed`, `ventArmed`) |
+| `getStatus()` | `table` with all of the above (keys: `state`, `formed`, `stability`, `stress`, `rpm`, `offset`, `targetOffset`, `laserPower`, `energy`, `energyCapacity`, `output`, `mass`, `stabilizerMasses`, `timer`, `fault`, `faultSides`, `faultFixed`, `breakers`, `resonance`, `wobble`, `axialTrim`, `axialFormed`, `unpoweredStabilizers`, `lanceFormed`, `ventArmed`) |
 
 What the numbers mean, and how they move, is on the [Reactor Calculations](Reactor-Calculations) page.
 

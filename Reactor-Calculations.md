@@ -60,18 +60,22 @@ So it's 3 blocks across at 40,000 mass, never smaller than 0.75 radius, and reac
 
 ### Spin shake
 
-More mass holds the core steadier. "Shake" multiplies how much spin costs in stability and ring stress:
+More mass holds the core steadier. "Shake" multiplies what the offset and overspin cost in stability, how fast ring stress builds, and how hard the disc wobbles:
 
 ```
-shake = clamp(M₀ / M, 0.2, 2)
+shake = clamp((M₀ / M) ^ 1.5, 0.1, 2)      (massSteadiness, minSpinShake, maxSpinShake)
 ```
 
 | Mass | Shake |
 |---|---|
-| 20,000 or less | 2 (twice as touchy) |
+| 25,000 or less | 2 (twice as touchy) |
+| 30,000 | 1.54 |
 | 40,000 | 1 |
-| 80,000 | 0.5 |
-| 200,000 or more | 0.2 (the floor) |
+| 80,000 | 0.35 |
+| 160,000 | 0.13 |
+| 186,000 or more | 0.1 (the floor) |
+
+With `massSteadiness` at 1, twice the mass halves the shake; at 0, mass doesn't matter.
 
 ---
 
@@ -179,11 +183,11 @@ With the axial stabilizers up, the spinning disc precesses and leans (−100…1
 ```
 uneven    = (heaviest stabilizer − lightest) / heaviest
 precession wanders by ±0.01 per tick, kept within −1…1
-drive     = rpm / safe × 0.5 × precession × (1 + 2 × uneven) × 1.0      (precessionStrength)
+drive     = rpm / safe × 0.5 × precession × (1 + 2 × uneven) × 1.0 × shake      (precessionStrength)
 wobble    = (wobble + drive + trim × 0.1) × 0.99
 ```
 
-So faster spin and **uneven mass** (up to 3× the push) make it lean harder.
+So faster spin and **uneven mass** (up to 3× the push) make it lean harder, and more mass (a smaller shake) makes it lean less.
 
 - Up to ±25 it's harmless.
 - Past ±25 it costs efficiency: `wobble efficiency = 1 − (|wobble| − 25) / 75 × 0.5`, down to 50% at the edge.
@@ -220,7 +224,9 @@ The stabilizers run on the reactor's own power. While it runs, **each stabilizer
 | Ring stabilizers only | 8,000 RF/t |
 | With both axial stabilizers | 12,000 RF/t |
 
-It's paid each tick out of that tick's output, before the Reactor Ports take anything. Whatever the buffer can't cover leaves stabilizers **unpowered**, and each one costs 8 stability (see below). Right after ignition the buffer is empty and the disc is still slow, so expect a dip until the spin makes more than the draw: about 1,000 rpm at the ignition minimum of mass.
+It's paid each tick out of that tick's output, before the Reactor Ports take anything. Whatever the buffer can't cover leaves stabilizers **unpowered**. Each costs its share of 100 stability (`unpoweredStabilityLoss`): one of six costs about 17, and with none powered the target is 0, so stability drains away into pre-meltdown.
+
+For the first **30 seconds after ignition** (`stabilizerGraceSeconds`) the stabilizers run on the ignition charge and draw nothing, giving the disc time to spin up. After that the spin has to cover the draw (about 1,000 rpm at the ignition minimum of mass, in the resonance band), or the buffer has to: charge it beyond the ignition cost, feed it through a Reactor Port, or run the Bending Laser. Without the axial stabilizers, spin makes no power at all.
 
 ### The buffer
 
@@ -257,7 +263,7 @@ target = 100
        − (|rpm| − safe) / 100 × shake            only above safe spin
        − 20                                       only below warningMass (10,000)
        − (|wobble| − 25) × 0.3                    only past ±25 wobble
-       − 8 × unpowered stabilizers                (see Stabilizer power)
+       − 100 × unpowered / all stabilizers        (see Stabilizer power)
 ```
 
 **Example:** 40,000 mass (shake 1), 5° offset, laser at 50%, no stress, under safe spin, no wobble:
@@ -266,7 +272,7 @@ target = 100
 target = 100 − 10 − 10 = 80
 ```
 
-More mass makes the offset and overspin cost less: at 80,000 mass the same 5° costs only 5.
+More mass makes the offset and overspin cost less: at 80,000 mass the same 5° costs only 3.5.
 
 Offline, stability recovers 0.5 per tick. During a disc stall it drops 0.02 per tick.
 

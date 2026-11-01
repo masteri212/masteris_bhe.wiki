@@ -9,7 +9,7 @@ All positions are **offsets from the Reactor Core**: x is east (+) / west (−),
 | Reactor Core | 1 | yes |
 | Containment ring | 1,940 | yes |
 | Four stabilizers | 4 × 175 = 700 | yes |
-| Two axial stabilizers | 2 × 27 = 54 | no, but spin makes no power without both |
+| Two axial stabilizers | 2 × 27 = 54 | to form, no; to keep running, yes (see below) |
 | Venting Lance | 108 | no, but you can't vent without it |
 | Bending Laser | 1 (in the ring) | no |
 
@@ -83,7 +83,7 @@ Two **3 × 3 × 3 cubes** hanging over the ring on opposite diagonals, clear of 
 | Stabilizer Coils | top layer, the 8 around the middle |
 | Stabilizer Casing | everywhere else |
 
-They're optional, but without **both**, spin makes no RF (see [Reactor Calculations](Reactor-Calculations#1-rotation-needs-both-axial-stabilizers)).
+The reactor forms without them, but without **both**, spin makes no RF. The stabilizers need the core's power 30 seconds after ignition, so without axials only the Bending Laser or RF fed in through a Reactor Port keeps them running; otherwise stability drains to 0 (see [Stabilizer power](Reactor-Calculations#stabilizer-power)).
 
 ---
 
