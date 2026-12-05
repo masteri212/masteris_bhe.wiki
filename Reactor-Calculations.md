@@ -454,10 +454,16 @@ Liquid source blocks are drained rather than torn loose: water, lava, modded flu
 
 - A source is drained only if it touches air or liquid that's already flowing away, so a lake empties **from the surface down**. What's under the water is only torn loose once it's uncovered.
 - Per tick, at most `max(1, round(4 × clamp(√(M / M₀), 0.5, 3)))` sources are drained, twice that once the reach is past the ring: 4 a tick (80 a second) at 40,000 mass. They don't count toward `maxBlocksInFlight`.
-- Each source is worth `fluidMass` (1).
+- Each source is worth `fluidMass` (1), **the first time** that spot is drained.
 - Liquid in the way doesn't shield the blocks behind it.
 
-Water that refills (the sea, a big lake) keeps flowing back in, so a reactor beside the sea drains it forever: an endless 1-per-bucket mass supply, much like a cobblestone generator.
+### Refills
+
+The black hole remembers every spot it drained for 5 minutes (`fluidRefillMemorySeconds`). Liquid that flows back into one of those spots, like the sea refilling the hole it's draining, is still drained but is worth `refillFluidMass` (0) and boils off as steam (a white stream and a hiss instead of the blue one and a bucket sound). The memory is saved with the core and keeps at most 16,384 spots (the oldest go first).
+
+So a lake pays out once, a bucket poured in pays out (it lands on new spots), and the sea pays out its first layer, then pours in forever for nothing. A spot that refills more than 5 minutes after it was last drained counts again.
+
+`fluidMassPerMinute` (0, off) caps how much mass liquids can give in a minute; the black hole keeps draining past it, for no mass.
 
 ---
 

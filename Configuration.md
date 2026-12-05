@@ -93,6 +93,9 @@ Each table below is one `[section]` of the file. How the numbers combine is on [
 | `pullBlocks` | true | true / false | Whether a running reactor's black hole tears loose blocks in its sphere of influence (just inside the ring, down into the ground too) and swallows them as mass, 1 per block. In a failure the sphere grows past the ring (that part also needs destroyBlocks). |
 | `pullFluids` | true | true / false | Whether a running reactor's black hole drains liquids (water, lava, modded fluids, the water in waterlogged blocks) in its sphere of influence, from the surface down, as mass. Outside the ring it also needs destroyBlocks. |
 | `fluidMass` | 1 | 0 – 1,000,000 | Mass a black hole gets from each liquid source block (a bucketful) it drains. |
+| `fluidRefillMemorySeconds` | 300 | 0 – 86,400 | How long a black hole remembers where it drained liquid. Liquid that flows back into one of those spots (the sea refilling the hole) is still drained, but is worth refillFluidMass instead of fluidMass, so a lake pays out once and the sea doesn't give endless mass. 0 forgets at once (every refill counts in full). |
+| `refillFluidMass` | 0 | 0 – 1,000,000 | Mass from liquid that flowed back into a spot drained within fluidRefillMemorySeconds. It boils off as steam. |
+| `fluidMassPerMinute` | 0 | 0 – max | Most mass a black hole gets from liquids in a minute; it keeps draining past that, for no mass. 0: no cap. |
 | `maxBlocksInFlight` | 300 | 0 – 5,000 | Most torn-loose blocks flying into the black hole at once (each is an entity; lower it if it lags). |
 | `destroyBlocks` | true | true / false | Whether a reactor collapse destroys blocks. Off: no crater (from a collapse or a Black Hole Bomb), no block eaten past the ring in a failure, and a dark energy zone never corrupts the ground. |
 | `baseExplosionRadius` | 50 | 1 – 200 | Collapse blast radius in blocks, before the mass bonus. |
