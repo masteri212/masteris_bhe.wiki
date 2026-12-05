@@ -6,13 +6,14 @@ The integration only loads when CC: Tweaked is present. Without it the mod runs 
 
 ## Connecting
 
-The peripheral is on three blocks. Attach a computer or a wired modem to any of them:
+The peripheral is on four blocks. Attach a computer or a wired modem to any of them:
 
 | Block | Notes |
 |---|---|
 | **Reactor Core** | Always works. |
 | **Reactor Port** | Any port in the ring. Ports link to their core when the reactor is checked (formed), so the reactor must be formed. |
 | **Control Console** | Put the modem on the console wall's **bottom-left** block (as you face the screen). The console must be linked to a core within 32 blocks (`consoleLinkRadius`). |
+| **Reactor Redstone Port** | Anywhere within 32 blocks of the core (`consoleLinkRadius`), like a console. |
 
 ```lua
 local reactor = peripheral.find("bhe_reactor")
@@ -43,7 +44,7 @@ If the peripheral isn't linked to a core (a port of an unformed reactor, an unli
 | `getOutput()` | `number`: RF/t made last tick |
 | `getMass()` | `number`: total mass in the four stabilizers |
 | `getStabilizerMasses()` | `table`: `{north = n, east = n, south = n, west = n}` |
-| `getTimer()` | `number`: seconds left on the current countdown (stall, fault, pre-meltdown, meltdown), 0 if there isn't one |
+| `getTimer()` | `number`: seconds left on the current countdown (stall, fault, pre-meltdown, meltdown), 0 if there isn't one. Pre-meltdown and meltdown timers drop faster or slower than one a second with the reactor's state (see [Countdown speed](Reactor-Calculations#countdown-speed)). |
 | `getFault()` | `string` or `nil`: `"stabilizer_desync"`, `"mass_flash"`, `"cracked_lens"`, `"singularity_rebound"` |
 | `getFaultSides()` | `table` of sides the fault hit, e.g. `{"north", "west"}` |
 | `isFaultFixed()` | `boolean`: the fault is fixed and RESET can be pressed |
@@ -55,7 +56,9 @@ If the peripheral isn't linked to a core (a port of an unformed reactor, an unli
 | `getUnpoweredStabilizers()` | `number`: stabilizers the core's power couldn't run last tick (0 while not running); each drags stability toward 0 |
 | `isLanceFormed()` | `boolean`: a Venting Lance stands over the core |
 | `isVentArmed()` | `boolean`: the vent is armed, so a second `vent()` within 5 seconds fires it |
-| `getStatus()` | `table` with all of the above (keys: `state`, `formed`, `stability`, `stress`, `rpm`, `offset`, `targetOffset`, `laserPower`, `energy`, `energyCapacity`, `output`, `mass`, `stabilizerMasses`, `timer`, `fault`, `faultSides`, `faultFixed`, `breakers`, `resonance`, `wobble`, `axialTrim`, `axialFormed`, `unpoweredStabilizers`, `lanceFormed`, `ventArmed`) |
+| `isAlarmMuted()` | `boolean`: the console's alarm is muted |
+| `getFailures()` | `table`: every failure going on, the current one first, then those still running underneath it. Each is `{state = "disc_stall", timer = seconds, fault = "mass_flash" or nil, faultSides = {...}}`. Empty when nothing's wrong. |
+| `getStatus()` | `table` with all of the above (keys: `state`, `formed`, `stability`, `stress`, `rpm`, `offset`, `targetOffset`, `laserPower`, `energy`, `energyCapacity`, `output`, `mass`, `stabilizerMasses`, `timer`, `fault`, `faultSides`, `faultFixed`, `breakers`, `resonance`, `wobble`, `axialTrim`, `axialFormed`, `unpoweredStabilizers`, `lanceFormed`, `ventArmed`, `alarmMuted`, `failures`) |
 
 What the numbers mean, and how they move, is on the [Reactor Calculations](Reactor-Calculations) page.
 
@@ -67,12 +70,13 @@ The buttons behave exactly like pressing them on the console. Each returns the m
 |---|---|
 | `ignite()` | IGNITE |
 | `shutdown()` | SHUTDOWN |
-| `scram()` | SCRAM. Above 90% of the safe spin this stalls the disc. |
+| `scram()` | SCRAM. Above 90% of the safe spin this stalls the disc. In a meltdown it cuts the offset and laser but the meltdown goes on. |
 | `jumpStart()` | JUMP: restarts a stalled disc once every breaker is overcharged. Pressing it too early costs 5 seconds of the stall timer. |
 | `reset()` | RESET after fixing a fault (the same button as JUMP) |
 | `vent()` | VENT: the first call arms the lance, a second call within 5 seconds fires it |
+| `setAlarmMuted(muted)` | Mutes (`true`) or unmutes (`false`) the alarm, like the console's Mute button. It stays muted until it's turned back on. Returns the message, or `nil` if it was already that way. |
 
-These return `true`, or `false` if the reactor can't be adjusted right now (it isn't running steadily):
+These return `true`, or `false` if the reactor can't be adjusted right now (the disc isn't spinning: offline, stalled or faulted; they do work in a meltdown):
 
 | Method | Range |
 |---|---|
@@ -131,4 +135,4 @@ Things to tune:
 
 ## Monitoring with redstone instead
 
-Without a computer, a comparator against any Reactor Port reads the core's stability as a signal of 0–15. See [Mod Interactions](Mod-Interactions).
+Without a computer, a comparator against any Reactor Port reads the core's stability as a signal of 0–15, and a **Reactor Redstone Port** reads any of the reactor's values (or fires the lance, SCRAMs or mutes on a signal). See [Mod Interactions](Mod-Interactions#redstone).

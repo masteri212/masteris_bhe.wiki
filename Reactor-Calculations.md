@@ -8,6 +8,7 @@ A few names used all through this page:
 |---|---|---|
 | **M** | Total mass in the four stabilizers | |
 | **M₀** | The ignition minimum: 4 × `minMassPerStabilizer` | 4 × 10,000 = **40,000** |
+| **Mₛ** | The steady mass: M₀ × `steadyMass` | 40,000 × 2 = **80,000** |
 | **rpm** | The accretion disc's spin (signed; negative spins backwards and behaves the same) | |
 | **safe** | `safeRpm`, the spin above which the ring takes stress | **4,000** |
 | **offset** | The stabilizers' angle, in degrees, ±`maxOffset` | ±**15** |
@@ -27,11 +28,12 @@ A few names used all through this page:
 | Mass Shard | 16 | `massShardMass` |
 | Singularity Heart | 10,000 | `singularityHeartMass` |
 | An item that isn't a block (swallowed only; can't be fed in) | 1 | `swallowedItemMass` |
+| A liquid source block the black hole drains (a bucketful) | 1 | `fluidMass` |
 | A creature (swallowed) | ⌈max health ÷ 2 × 1⌉, so 1 per heart | `creatureMassPerHeart` |
 
 A zombie (20 health, 10 hearts) is worth 10 mass.
 
-Mass a running black hole swallows (items, mobs, blocks it tears loose) is **split evenly across the four stabilizers**. Any remainder goes round-robin, so none is lost.
+Mass a running black hole swallows (items, mobs, blocks it tears loose, liquid it drains) is **split evenly across the four stabilizers**. Any remainder goes round-robin, so none is lost.
 
 ### Thresholds
 
@@ -60,22 +62,43 @@ So it's 3 blocks across at 40,000 mass, never smaller than 0.75 radius, and reac
 
 ### Spin shake
 
-More mass holds the core steadier. "Shake" multiplies what the offset and overspin cost in stability, how fast ring stress builds, and how hard the disc wobbles:
+Mass decides how steady the core is. It holds steady at the **steady mass**, twice the ignition minimum (80,000). "Shake" multiplies what the offset and overspin cost in stability, how fast ring stress builds, and how hard the disc wobbles:
 
 ```
-shake = clamp((M₀ / M) ^ 1.5, 0.1, 2)      (massSteadiness, minSpinShake, maxSpinShake)
+shake = clamp((Mₛ / M) ^ 1.5, 0.1, 4)      (steadyMass, massSteadiness, minSpinShake, maxSpinShake)
 ```
 
 | Mass | Shake |
 |---|---|
-| 25,000 or less | 2 (twice as touchy) |
-| 30,000 | 1.54 |
-| 40,000 | 1 |
-| 80,000 | 0.35 |
-| 160,000 | 0.13 |
-| 186,000 or more | 0.1 (the floor) |
+| 31,700 or less | 4 (the cap) |
+| 40,000 (ignition minimum) | 2.83 |
+| 50,000 | 2.02 |
+| 60,000 | 1.54 |
+| 80,000 (steady mass) | 1 |
+| 120,000 | 0.54 |
+| 160,000 | 0.35 |
+| 371,000 or more | 0.1 (the floor) |
 
-With `massSteadiness` at 1, twice the mass halves the shake; at 0, mass doesn't matter.
+With `massSteadiness` at 1, twice the mass halves the shake; at 0, mass doesn't matter. With `steadyMass` at 1 the ignition minimum is already steady (how the mod worked before).
+
+### A light core
+
+Below the steady mass the core also loses stability just for being light, and its stability flutters:
+
+```
+light loss = 15 × clamp((Mₛ − M) / (Mₛ − M₀), 0, 1)       (lightCoreInstability)
+flutter    = random ±0.1 × (shake − 1) per tick           only while shake > 1
+```
+
+| Mass | Light loss |
+|---|---|
+| 40,000 or less | 15 |
+| 50,000 | 11.25 |
+| 60,000 | 7.5 |
+| 70,000 | 3.75 |
+| 80,000 or more | 0 |
+
+At the ignition minimum the flutter is up to ±0.18 per tick, enough to keep stability wandering a few percent around its target. `lightCoreInstability` at 0 turns off both the loss and the flutter.
 
 ---
 
@@ -236,7 +259,7 @@ For the first **30 seconds after ignition** (`stabilizerGraceSeconds`) the stabi
 | Ignition costs | 50,000,000 RF | `ignitionEnergy` |
 | Each Reactor Port pushes, per side | up to 2,000,000 RF/t | `portPushPerSide` |
 
-Ports only push while the reactor generates (stable, warning, shutting down or pre-meltdown).
+Ports push while the disc spins: stable, warning, shutting down, pre-meltdown, and both meltdown phases.
 
 ---
 
@@ -247,7 +270,7 @@ above safe spin:  stress += (|rpm| − safe) / 20,000 × shake    per tick
 otherwise:        stress −= 0.05                                per tick (1% per second)
 ```
 
-**Example:** at 5,000 rpm with 40,000 mass, stress climbs 0.05 per tick, 1% per second, so 100% in under two minutes. At 100% the reactor goes to pre-meltdown.
+**Example:** at 5,000 rpm with 80,000 mass (shake 1), stress climbs 0.05 per tick, 1% per second, so 100% in under two minutes. At the 40,000 ignition minimum (shake 2.83) it climbs nearly three times as fast. At 100% the reactor goes to pre-meltdown.
 
 ---
 
@@ -264,15 +287,21 @@ target = 100
        − 20                                       only below warningMass (10,000)
        − (|wobble| − 25) × 0.3                    only past ±25 wobble
        − 100 × unpowered / all stabilizers        (see Stabilizer power)
+       − light loss                               (see A light core)
+       − 10 × failures running underneath          (stackedFailureStability; see Stacked failures)
 ```
 
-**Example:** 40,000 mass (shake 1), 5° offset, laser at 50%, no stress, under safe spin, no wobble:
+Then the light-core flutter is added on top.
 
-```
-target = 100 − 10 − 10 = 80
-```
+**Example:** 5° offset, laser at 50%, no stress, under safe spin, no wobble:
 
-More mass makes the offset and overspin cost less: at 80,000 mass the same 5° costs only 3.5.
+| Mass | Offset | Laser | Light | Target |
+|---|---|---|---|---|
+| 80,000 (shake 1) | 10 | 10 | 0 | **80** |
+| 40,000 (shake 2.83) | 28.3 | 10 | 15 | **46.7** (Warning) |
+| 160,000 (shake 0.35) | 3.5 | 10 | 0 | **86.5** |
+
+At the bare minimum, 10° of offset on its own (56.6 + 15) is already enough to push it into pre-meltdown.
 
 Offline, stability recovers 0.5 per tick. During a disc stall it drops 0.02 per tick.
 
@@ -292,10 +321,58 @@ Countdowns:
 | Disc stall (overcharge every breaker, then JUMP) | 60 | `discStallSeconds` |
 | JUMP pressed too early costs | 5 | `jumpPenaltySeconds` |
 | Fixing an ignition or shutdown fault | 120 | `faultSeconds` |
-| Pre-meltdown | 90 | `preMeltdownSeconds` |
-| Meltdown phase 1 | 120 | `meltdownPhase1Seconds` |
-| Meltdown phase 2, then collapse | 60 | `meltdownPhase2Seconds` |
+| Pre-meltdown | 90 at normal speed | `preMeltdownSeconds` |
+| Meltdown phase 1 | 120 at normal speed | `meltdownPhase1Seconds` |
+| Meltdown phase 2, then collapse | 60 at normal speed | `meltdownPhase2Seconds` |
 
+### Countdown speed
+
+The pre-meltdown and meltdown timers don't run at a fixed speed. Each tick they lose `rate` ticks (fractions carry over), so the timer simply drops faster or slower; the console just shows the time left:
+
+```
+overspin = min(1, (|rpm| − safe) / safe)                   0 at or under safe spin
+rate = clamp(0.5
+             + 0.9 × (1 − stability / 100)
+             + 0.9 × stress / 100
+             + 0.6 × overspin
+             + 0.6                    if the ring was breached
+             + 0.3                    if mass < warningMass
+             + 0.3 × failures running underneath,
+             0.8, 3)                                        (countdownMinRate, countdownMaxRate)
+```
+
+| Situation | Rate | 90 s pre-meltdown lasts |
+|---|---|---|
+| Held steady (stability 100, no stress) | 0.8 (the floor) | 112 s |
+| Stability 50 | 0.95 | 95 s |
+| Stability 15 (a typical pre-meltdown) | 1.27 | 71 s |
+| Stability 0 | 1.4 | 64 s |
+| Stability 0, stress 90 | 2.21 | 41 s |
+| Stability 10, stress 100, overspin, breached | 3 (the cap) | 30 s |
+
+Set both rates to 1 for fixed timers. Disc stalls and faults always run at normal speed.
+
+### Controls in a meltdown
+
+In both meltdown phases the disc keeps spinning and **the controls stay live**: offset, laser and trim work, and the reactor keeps computing stability, stress and power, so how you run it sets how fast the countdown goes. SCRAM cuts the offset and laser but doesn't end the meltdown (above 90% of the safe spin it still stalls the disc, costing 15 stability). Shutdown is refused. Only the emergency vent in phase 1 saves it.
+
+### Stacked failures
+
+When a new failure hits during another (a breach during a fault, a stall during pre-meltdown...), the old one waits underneath. It **doesn't pause**:
+
+- its timer keeps counting down at normal speed,
+- each one left running costs 10 stability (`stackedFailureStability`) and, under a pre-meltdown, speeds its countdown up by 0.3,
+- a fault waiting underneath can be fixed while it waits (realign the emitter, recalibrate the lens); RESET it once it's back on top.
+
+When one runs out underneath:
+
+| What ran out | What happens |
+|---|---|
+| A disc stall or fault, while the reactor is in pre-meltdown | 20 seconds come off the pre-meltdown countdown (`unattendedFailurePenaltySeconds`) |
+| A disc stall or fault, otherwise | A pre-meltdown already waiting underneath comes back to the top, countdown and all; if there's none, a new one starts |
+| A pre-meltdown | Meltdown phase 1 starts |
+
+A stall or fault that ran out stays underneath with max(15 s, half its full time) back. When the current failure is dealt with, the next one underneath comes back. A meltdown, a vent or going offline clears them all.
 ---
 
 ## Disc stalls
@@ -359,7 +436,7 @@ A singularity rebound (a shutdown fault) closes once you drain the core's charge
 
 ## Pull and tearing
 
-The running black hole pulls in items and mobs, and tears loose blocks within a sphere (when `pullBlocks` is on), turning them into mass. The sphere grows as things go wrong:
+The running black hole pulls in items and mobs, tears loose blocks (when `pullBlocks` is on) and drains liquids (when `pullFluids` is on) within a sphere, turning them into mass. The sphere grows as things go wrong:
 
 | State | Reach (blocks from the core) |
 |---|---|
@@ -369,7 +446,18 @@ The running black hole pulls in items and mobs, and tears loose blocks within a 
 | Meltdown phase 1 | 40 |
 | Meltdown phase 2 | 48 |
 
-Past the ring, blocks are only eaten with `destroyBlocks` on. At most 300 torn blocks fly in at once (`maxBlocksInFlight`). In a meltdown, mobs, players and items are dragged in from 20 blocks (phase 1, `meltdownPhase1Pull`) and 32 blocks (phase 2, `meltdownPhase2Pull`).
+Past the ring, blocks and liquids are only taken with `destroyBlocks` on. At most 300 torn blocks fly in at once (`maxBlocksInFlight`). In a meltdown, mobs, players and items are dragged in from 20 blocks (phase 1, `meltdownPhase1Pull`) and 32 blocks (phase 2, `meltdownPhase2Pull`).
+
+### Liquids
+
+Liquid source blocks are drained rather than torn loose: water, lava, modded fluids (anything a bucket can pick up), and the water out of waterlogged blocks (the block stays, and can be torn loose once dry). Flowing liquid isn't drained; it dries up once its source is gone.
+
+- A source is drained only if it touches air or liquid that's already flowing away, so a lake empties **from the surface down**. What's under the water is only torn loose once it's uncovered.
+- Per tick, at most `max(1, round(4 × clamp(√(M / M₀), 0.5, 3)))` sources are drained, twice that once the reach is past the ring: 4 a tick (80 a second) at 40,000 mass. They don't count toward `maxBlocksInFlight`.
+- Each source is worth `fluidMass` (1).
+- Liquid in the way doesn't shield the blocks behind it.
+
+Water that refills (the sea, a big lake) keeps flowing back in, so a reactor beside the sea drains it forever: an endless 1-per-bucket mass supply, much like a cobblestone generator.
 
 ---
 

@@ -19,7 +19,7 @@ The reactor works with any mod that uses NeoForge's energy capability (Forge Ene
 
 **Reactor Ports** are the reactor's power connections. A Reactor Port can replace any Ring Frame block in the containment ring, as many as you like.
 
-- While the reactor generates (stable, warning, shutting down or pre-meltdown), each port **pushes** up to **2,000,000 RF/t into each neighbouring machine or cable** (`portPushPerSide`), on all six sides.
+- While the disc spins (stable, warning, shutting down, pre-meltdown or meltdown), each port **pushes** up to **2,000,000 RF/t into each neighbouring machine or cable** (`portPushPerSide`), on all six sides.
 - Ports also allow **pulling**: a cable or machine that extracts can take power from the core's buffer at any time.
 - Ports don't push into other Reactor Ports.
 - A port works once the reactor is formed. Ports link to their core every couple of seconds, so ones you add to a running reactor start working on their own.
@@ -56,11 +56,44 @@ An unformed or unlinked port gives 0. The signal updates once a second.
 
 A simple alarm: comparator out of a port, into a redstone torch or a comparator in subtract mode set against a threshold, to light a lamp or ring a bell when stability falls under 50%.
 
+### Reactor Redstone Port
+
+For anything beyond stability, use a **Reactor Redstone Port** (crafted from a Reactor Port, 2 comparators, 2 quartz and 4 redstone). Place it anywhere within 32 blocks of the core (`consoleLinkRadius`), like a console. **Use it** to pick what it does; sneak-use goes back. It lights up while its signal is on, and it's also a [computer peripheral](ComputerCraft).
+
+On a reading channel it puts its signal out of **every side** (for redstone dust, repeaters and comparators alike), updated 5 times a second:
+
+| Channel | Signal |
+|---|---|
+| Stability | 0–100% as 0–15 (the same as a Reactor Port's comparator) |
+| Ring stress | 0–100% as 0–15 |
+| Spin | \|rpm\| / (2 × safe) × 15: the safe limit (4,000 rpm) is 7–8, 8,000 rpm is 15 |
+| Resonance efficiency | 0–100% as 0–15 (0 without the axial stabilizers) |
+| Wobble | \|wobble\| as 0–15 (15 at the tipping point) |
+| Mass | M / (2 × M₀) × 15: 8 at the 40,000 ignition minimum, 15 at 80,000 |
+| Stored charge | empty to full buffer as 0–15 |
+| Countdown left | 15 when a countdown starts, down to 1 as it runs out; 0 when there isn't one |
+| Reactor state | 0 offline, 1 stable, 2 shutting down, 4 warning, 6 disc stall, 7 fault, 10 pre-meltdown, 13 meltdown phase 1, 15 phase 2 |
+| Alarm | 15 while anything sounds the alarm (stall, fault, pre-meltdown, meltdown), muted or not |
+| Alarm sounding | as Alarm, but 0 while the console's alarm is muted |
+| Failures going on | how many: the current one plus every one running underneath |
+| Unpowered stabilizers | how many (0–6) |
+| Overcharged breakers | how many (0–4) |
+
+On a control channel it takes redstone **in**: each time a signal comes on, it presses a console button.
+
+| Channel | Each pulse |
+|---|---|
+| VENT control | presses VENT: one pulse arms the Venting Lance, a second within 5 seconds fires it |
+| SCRAM control | presses SCRAM |
+| Alarm mute control | mutes the alarm, or turns it back on |
+
+It's plain 0–15 redstone, so anything that carries redstone works with it: **Create's** Redstone Links carry the signal across your base, Nixie Tubes show the number, and an Analog Lever or Redstone Link can drive the control channels.
+
 ---
 
 ## CC: Tweaked
 
-The reactor is a peripheral (`bhe_reactor`) on the Reactor Core, every Reactor Port and the Control Console. It can read everything the console shows and press every button.
+The reactor is a peripheral (`bhe_reactor`) on the Reactor Core, every Reactor Port, Reactor Redstone Ports and the Control Console. It can read everything the console shows and press every button.
 
 Full method list and an example controller: **[ComputerCraft](ComputerCraft)**.
 

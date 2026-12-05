@@ -49,9 +49,11 @@ Each table below is one `[section]` of the file. How the numbers combine is on [
 | `safeRpm` | 4,000 | 1 – 1,000,000 | Above this spin, the containment ring takes stress. |
 | `rfPerRpmSquared` | 0.0125 | 0 – 1000 | Rotational output = this x rpm^2 (RF/t). 0.0125 gives 200k RF/t at 4000 rpm with the ignition minimum of mass (see massPowerExponent). |
 | `massPowerExponent` | 1 | 0 – 3 | How much more RF the spin makes with more mass: output (and how much energy the spin holds) is multiplied by (mass / ignition minimum) ^ this. 1: four times the mass, four times the power. 0: mass doesn't matter. |
-| `massSteadiness` | 1.5 | 0 – 5 | How much more mass steadies the spin. Spin shake (what the offset and overspin cost in stability, how fast ring stress builds and how hard the disc wobbles) is (ignition minimum of mass / mass) ^ this. 1: twice the mass, half the shake. 1.5: twice the mass, about a third. 0: mass doesn't matter. |
-| `minSpinShake` | 0.1 | 0 – 1 | The least spin shake any amount of mass brings it down to (1 is the ignition minimum's). |
-| `maxSpinShake` | 2 | 1 – 10 | The most spin shake too little mass can cause. |
+| `steadyMass` | 2 | 1 – 100 | Total mass, as a multiple of the ignition minimum, at which the core holds steady: spin shake is 1 and being light costs no stability. 1: a core at the ignition minimum is already steady. |
+| `lightCoreInstability` | 15 | 0 – 100 | Stability (%) a core at the ignition minimum loses just from being light, falling to 0 at the steady mass. A light core's stability also flutters. 0 turns both off. |
+| `massSteadiness` | 1.5 | 0 – 5 | How much more mass steadies the spin. Spin shake (what the offset and overspin cost in stability, how fast ring stress builds and how hard the disc wobbles) is (steady mass / mass) ^ this. 1: twice the mass, half the shake. 1.5: twice the mass, about a third. 0: mass doesn't matter. |
+| `minSpinShake` | 0.1 | 0 – 1 | The least spin shake any amount of mass brings it down to (1 is the steady mass's). |
+| `maxSpinShake` | 4 | 1 – 10 | The most spin shake too little mass can cause (the ignition minimum is about 2.8 with the defaults). Files from 1.0.0 still have the old default of 2. |
 | `resonanceRpm` | 2,500 | 100 – 1,000,000 | Center of the resonance band (where spin turns into RF at full efficiency) at the ignition minimum of mass. It rises with the square root of the mass, stays under 95% of the safe spin, and drifts on its own. |
 | `resonanceWidth` | 300 | 10 – 100,000 | Half the width of the resonance band, in rpm. Wider is easier. |
 | `resonanceMinEfficiency` | 0.2 | 0 – 1 | Spin-to-RF efficiency far outside the band. |
@@ -74,9 +76,13 @@ Each table below is one `[section]` of the file. How the numbers combine is on [
 | `ventMassFraction` | 0.15 | 0 – 1 | Share of the mass a normal vent through the lance burns. |
 | `breachVentMassFraction` | 0.75 | 0 – 1 | Share of the mass a vent burns while the ring is breached. |
 | `reboundDrainRf` | 5,000,000 | 0 – max | Singularity rebound: drain the core's charge below this to let it close. |
-| `preMeltdownSeconds` | 90 | 5 – 3,600 | Pre-meltdown countdown: time to bring stability, stress and the structure back before meltdown starts. |
-| `meltdownPhase1Seconds` | 120 | 5 – 3,600 | Meltdown phase 1: the core pulls things in and starts eating the reactor. Only the emergency vent saves it. |
-| `meltdownPhase2Seconds` | 60 | 5 – 3,600 | Meltdown phase 2: a stronger, wider pull, then the core collapses. |
+| `preMeltdownSeconds` | 90 | 5 – 3,600 | Pre-meltdown countdown, at normal speed: time to bring stability, stress and the structure back before meltdown starts. |
+| `meltdownPhase1Seconds` | 120 | 5 – 3,600 | Meltdown phase 1, at normal speed: the core pulls things in and starts eating the reactor. Only the emergency vent saves it. |
+| `meltdownPhase2Seconds` | 60 | 5 – 3,600 | Meltdown phase 2, at normal speed: a stronger, wider pull, then the core collapses. |
+| `countdownMinRate` | 0.8 | 0.1 – 1 | Pre-meltdown and meltdown countdowns run faster the worse the reactor is doing and slower while it's held steady. The slowest they can run, as a multiple of normal speed. Set both rates to 1 for fixed timers. |
+| `countdownMaxRate` | 3 | 1 – 10 | The fastest a pre-meltdown or meltdown countdown can run, as a multiple of normal speed. |
+| `stackedFailureStability` | 10 | 0 – 100 | Failures underneath another keep running; each one left running costs this much stability (%). |
+| `unattendedFailurePenaltySeconds` | 20 | 0 – 3,600 | Seconds taken off a pre-meltdown countdown when a failure underneath it runs out. |
 | `meltdownPhase1Pull` | 20 | 0 – 128 | How far meltdown phase 1 pulls in mobs, players and items, in blocks. |
 | `meltdownPhase2Pull` | 32 | 0 – 128 | How far meltdown phase 2 pulls in mobs, players and items, in blocks. |
 
@@ -85,6 +91,8 @@ Each table below is one `[section]` of the file. How the numbers combine is on [
 | Key | Default | Range | What it does |
 |---|---|---|---|
 | `pullBlocks` | true | true / false | Whether a running reactor's black hole tears loose blocks in its sphere of influence (just inside the ring, down into the ground too) and swallows them as mass, 1 per block. In a failure the sphere grows past the ring (that part also needs destroyBlocks). |
+| `pullFluids` | true | true / false | Whether a running reactor's black hole drains liquids (water, lava, modded fluids, the water in waterlogged blocks) in its sphere of influence, from the surface down, as mass. Outside the ring it also needs destroyBlocks. |
+| `fluidMass` | 1 | 0 – 1,000,000 | Mass a black hole gets from each liquid source block (a bucketful) it drains. |
 | `maxBlocksInFlight` | 300 | 0 – 5,000 | Most torn-loose blocks flying into the black hole at once (each is an entity; lower it if it lags). |
 | `destroyBlocks` | true | true / false | Whether a reactor collapse destroys blocks. Off: no crater (from a collapse or a Black Hole Bomb), no block eaten past the ring in a failure, and a dark energy zone never corrupts the ground. |
 | `baseExplosionRadius` | 50 | 1 – 200 | Collapse blast radius in blocks, before the mass bonus. |
